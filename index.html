@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>产品宣传页</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: #f8f9fa;
+            color: #333;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            max-width: 800px;
+            width: 90%;
+            padding: 30px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+        
+        /* === 可修改：叠加滑动图容器 === */
+        .slider-container {
+            position: relative;
+            width: 100%;
+            height: 300px; /* 可修改高度 */
+            margin-bottom: 30px;
+            perspective: 1000px;
+        }
+        
+        /* === 可修改：单个宣传图样式 === */
+        .slider-item {
+            position: absolute;
+            width: 80%; /* 可修改宽度 */
+            height: 100%;
+            left: 10%; /* 与宽度配合居中 */
+            top: 0;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            transition: transform 0.5s, z-index 0.5s;
+            transform-style: preserve-3d;
+        }
+        
+        /* === 可修改：宣传图叠放位置 === */
+        .slider-item:nth-child(1) {
+            transform: translateX(-30%) scale(0.8);
+            z-index: 1;
+        }
+        
+        .slider-item:nth-child(2) {
+            transform: translateX(0) scale(0.9);
+            z-index: 2;
+        }
+        
+        .slider-item:nth-child(3) {
+            transform: translateX(30%) scale(0.8);
+            z-index: 1;
+        }
+        
+        /* === 可修改：悬停效果 === */
+        .slider-item:hover {
+            transform: translateX(0) scale(1) !important;
+            z-index: 3 !important;
+        }
+        
+        .slider-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        /* === 可修改：导航按钮 === */
+        .slider-nav {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .slider-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ddd;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .slider-dot.active {
+            background: #2563eb;
+        }
+        
+        /* === 可修改：宣传文字 === */
+        .promo-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            color: #555;
+        }
+        
+        /* === 可修改：按钮容器样式 === */
+        .buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px; /* 可修改按钮间距 */
+            flex-wrap: wrap;
+        }
+        
+        /* === 可修改：按钮基础样式 === */
+        .btn {
+            display: inline-block;
+            padding: 12px 30px; /* 可修改内边距 */
+            border-radius: 8px; /* 可修改圆角 */
+            text-decoration: none;
+            font-weight: bold;
+            font-size: 1rem; /* 可修改文字大小 */
+            transition: all 0.3s;
+            min-width: 140px; /* 可修改最小宽度 */
+            text-align: center;
+        }
+        
+        /* === 可修改：主按钮样式 === */
+        .btn-primary {
+            background: #2563eb; /* 可修改背景色 */
+            color: white; /* 可修改文字颜色 */
+        }
+        
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+        
+        /* === 可修改：次按钮样式 === */
+        .btn-secondary {
+            background: white;
+            color: #2563eb; /* 可修改文字颜色 */
+            border: 2px solid #2563eb; /* 可修改边框颜色 */
+        }
+        
+        .btn-secondary:hover {
+            background: #f1f5fe;
+        }
+        
+        /* === 可修改：第三个按钮样式 === */
+        .btn-tertiary {
+            background: #10b981; /* 可修改背景色 */
+            color: white; /* 可修改文字颜色 */
+        }
+        
+        .btn-tertiary:hover {
+            background: #0d9f6e;
+        }
+        
+        @media (max-width: 600px) {
+            .slider-container {
+                height: 250px;
+            }
+            
+            .slider-item {
+                width: 90%;
+                left: 5%;
+            }
+            
+            .slider-item:nth-child(1) {
+                transform: translateX(-40%) scale(0.7);
+            }
+            
+            .slider-item:nth-child(3) {
+                transform: translateX(40%) scale(0.7);
+            }
+            
+            .buttons {
+                flex-direction: column;
+                gap: 12px;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- === 可修改：宣传图区域 === -->
+        <div class="slider-container">
+            <!-- 宣传图1 -->
+            <div class="slider-item">
+                <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=600&q=80" 
+                     alt="宣传图1">
+            </div>
+            
+            <!-- 宣传图2 -->
+            <div class="slider-item">
+                <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=600&q=80" 
+                     alt="宣传图2">
+            </div>
+            
+            <!-- 宣传图3 -->
+            <div class="slider-item">
+                <img src="https://images.unsplash.com/photo-1523961131990-5ea7c61b2107?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=600&q=80" 
+                     alt="宣传图3">
+            </div>
+        </div>
+        
+        <!-- 导航点 -->
+        <div class="slider-nav">
+            <div class="slider-dot active"></div>
+            <div class="slider-dot"></div>
+            <div class="slider-dot"></div>
+        </div>
+        
+        <!-- === 可修改：宣传文字 === -->
+        <p class="promo-text">
+            测试  测试
+        </p>
+        
+        <!-- === 可修改：三个跳转按钮区域 === -->
+        <div class="buttons">
+            <!-- === 可修改：主按钮文字和链接 === -->
+            <a href="https://www.baidu.com/" class="btn btn-primary">
+                测试1  转跳百度
+            </a>
+            
+            <!-- === 可修改：次按钮文字和链接 === -->
+            <a href="https://www.douyin.com/" class="btn btn-secondary">
+                 测试2  转跳抖音
+            </a>
+            
+            <!-- === 可修改：第三个按钮文字和链接 === -->
+            <a href="https://chatbot.weixin.qq.com/webapp/cdHJbeLkMstV2a1E19FJqDP0NRtMLk?isFloat=false&robotName=%E5%AE%A2%E6%9C%8D" class="btn btn-tertiary">
+                测试3 转跳客服
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // === 可修改：自动轮播设置 ===
+        const sliderItems = document.querySelectorAll('.slider-item');
+        const dots = document.querySelectorAll('.slider-dot');
+        let currentIndex = 1; // 中间图片为当前显示
+        
+        // 初始化位置
+        function updateSlider() {
+            sliderItems.forEach((item, index) => {
+                if(index === 0) {
+                    item.style.transform = 'translateX(-30%) scale(0.8)';
+                    item.style.zIndex = '1';
+                } else if(index === 1) {
+                    item.style.transform = 'translateX(0) scale(0.9)';
+                    item.style.zIndex = '2';
+                } else if(index === 2) {
+                    item.style.transform = 'translateX(30%) scale(0.8)';
+                    item.style.zIndex = '1';
+                }
+            });
+            
+            // 更新导航点
+            dots.forEach((dot, index) => {
+                dot.classList.toggle('active', index === currentIndex);
+            });
+        }
+        
+        // 点击导航点切换图片
+        dots.forEach((dot, index) => {
+            dot.addEventListener('click', () => {
+                currentIndex = index;
+                updateSlider();
+            });
+        });
+        
+        // 自动轮播
+        let autoSlide = setInterval(() => {
+            currentIndex = (currentIndex + 1) % 3;
+            updateSlider();
+        }, 3000); // 可修改轮播间隔时间(毫秒)
+        
+        // 鼠标悬停时暂停轮播
+        document.querySelector('.slider-container').addEventListener('mouseenter', () => {
+            clearInterval(autoSlide);
+        });
+        
+        // 鼠标离开时恢复轮播
+        document.querySelector('.slider-container').addEventListener('mouseleave', () => {
+            autoSlide = setInterval(() => {
+                currentIndex = (currentIndex + 1) % 3;
+                updateSlider();
+            }, 3000);
+        });
+    </script>
+</body>
+</html>
