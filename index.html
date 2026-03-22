@@ -2,303 +2,1004 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>产品宣传页</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>视频时间水印工具 - 完整版 (裁剪+水印+录制)</title>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            font-family: "Microsoft Yahei", "PingFang SC", Arial, sans-serif;
         }
-        
+
         body {
-            background: #f8f9fa;
-            color: #333;
+            background: linear-gradient(135deg, #b8e1fc, #d4f1f9);
             min-height: 100vh;
+            padding: 24px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        .panel {
+            background: rgba(245, 250, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            border: 1px solid rgba(100, 180, 250, 0.5);
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(0, 80, 120, 0.2);
             display: flex;
-            justify-content: center;
+            flex-direction: column;
+        }
+
+        .panel-header {
+            padding: 18px 24px;
+            background: linear-gradient(135deg, rgba(100, 180, 250, 0.25), rgba(150, 200, 255, 0.15));
+            border-bottom: 1px solid rgba(70, 150, 230, 0.5);
+            display: flex;
+            justify-content: space-between;
             align-items: center;
         }
-        
-        .container {
-            max-width: 800px;
-            width: 90%;
-            padding: 30px;
-            background: white;
-            border-radius: 15px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-            text-align: center;
+
+        .panel-header h2 {
+            font-size: 1.35rem;
+            color: #1a6ea8;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
-        
-        /* === 可修改：叠加滑动图容器 === */
-        .slider-container {
+
+        .config-buttons {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-tiny {
+            background: rgba(45, 140, 255, 0.15);
+            border: 1px solid rgba(45, 140, 255, 0.5);
+            border-radius: 20px;
+            padding: 4px 10px;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            color: #1a6ea8;
+            transition: all 0.2s;
+        }
+        .btn-tiny:hover {
+            background: rgba(45, 140, 255, 0.3);
+            transform: translateY(-1px);
+        }
+
+        .panel-content {
+            padding: 20px 24px;
+            flex: 1;
+        }
+
+        .video-wrapper {
             position: relative;
             width: 100%;
-            height: 300px; /* 可修改高度 */
-            margin-bottom: 30px;
-            perspective: 1000px;
-        }
-        
-        /* === 可修改：单个宣传图样式 === */
-        .slider-item {
-            position: absolute;
-            width: 80%; /* 可修改宽度 */
-            height: 100%;
-            left: 10%; /* 与宽度配合居中 */
-            top: 0;
-            border-radius: 10px;
+            aspect-ratio: 16/9;
+            background: #000;
+            border-radius: 16px;
             overflow: hidden;
-            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
-            transition: transform 0.5s, z-index 0.5s;
-            transform-style: preserve-3d;
+            margin-bottom: 16px;
+            border: 2px solid #4a9eff;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
         }
-        
-        /* === 可修改：宣传图叠放位置 === */
-        .slider-item:nth-child(1) {
-            transform: translateX(-30%) scale(0.8);
-            z-index: 1;
-        }
-        
-        .slider-item:nth-child(2) {
-            transform: translateX(0) scale(0.9);
-            z-index: 2;
-        }
-        
-        .slider-item:nth-child(3) {
-            transform: translateX(30%) scale(0.8);
-            z-index: 1;
-        }
-        
-        /* === 可修改：悬停效果 === */
-        .slider-item:hover {
-            transform: translateX(0) scale(1) !important;
-            z-index: 3 !important;
-        }
-        
-        .slider-item img {
+
+        #videoElement {
             width: 100%;
             height: 100%;
-            object-fit: cover;
+            object-fit: contain;
         }
-        
-        /* === 可修改：导航按钮 === */
-        .slider-nav {
-            display: flex;
-            justify-content: center;
-            gap: 15px;
-            margin-top: 20px;
+
+        #watermarkCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
         }
-        
-        .slider-dot {
+
+        .crop-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+            cursor: crosshair;
+        }
+        .crop-box {
+            position: absolute;
+            border: 3px solid #2d8cff;
+            background: rgba(45, 140, 255, 0.15);
+            box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.7);
+            cursor: move;
+            transition: none;
+        }
+        .crop-box .resize-handle {
+            position: absolute;
             width: 12px;
             height: 12px;
-            border-radius: 50%;
-            background: #ddd;
-            cursor: pointer;
-            transition: background 0.3s;
+            background: #2d8cff;
+            border: 2px solid white;
+            border-radius: 2px;
+            z-index: 20;
         }
-        
-        .slider-dot.active {
-            background: #2563eb;
-        }
-        
-        /* === 可修改：宣传文字 === */
-        .promo-text {
-            font-size: 1.1rem;
-            line-height: 1.6;
-            margin-bottom: 30px;
-            color: #555;
-        }
-        
-        /* === 可修改：按钮容器样式 === */
-        .buttons {
-            display: flex;
-            justify-content: center;
-            gap: 15px; /* 可修改按钮间距 */
-            flex-wrap: wrap;
-        }
-        
-        /* === 可修改：按钮基础样式 === */
-        .btn {
-            display: inline-block;
-            padding: 12px 30px; /* 可修改内边距 */
-            border-radius: 8px; /* 可修改圆角 */
-            text-decoration: none;
+        .resize-handle.nw { top: -6px; left: -6px; cursor: nw-resize; }
+        .resize-handle.n { top: -6px; left: 50%; transform: translateX(-50%); cursor: n-resize; }
+        .resize-handle.ne { top: -6px; right: -6px; cursor: ne-resize; }
+        .resize-handle.w { top: 50%; left: -6px; transform: translateY(-50%); cursor: w-resize; }
+        .resize-handle.e { top: 50%; right: -6px; transform: translateY(-50%); cursor: e-resize; }
+        .resize-handle.sw { bottom: -6px; left: -6px; cursor: sw-resize; }
+        .resize-handle.s { bottom: -6px; left: 50%; transform: translateX(-50%); cursor: s-resize; }
+        .resize-handle.se { bottom: -6px; right: -6px; cursor: se-resize; }
+        .crop-info {
+            position: absolute;
+            bottom: 8px;
+            right: 12px;
+            background: rgba(0,0,0,0.75);
+            color: #2d8cff;
+            font-size: 12px;
+            padding: 4px 12px;
+            border-radius: 20px;
             font-weight: bold;
-            font-size: 1rem; /* 可修改文字大小 */
-            transition: all 0.3s;
-            min-width: 140px; /* 可修改最小宽度 */
-            text-align: center;
+            z-index: 15;
+            pointer-events: none;
+            font-family: monospace;
         }
-        
-        /* === 可修改：主按钮样式 === */
-        .btn-primary {
-            background: #2563eb; /* 可修改背景色 */
-            color: white; /* 可修改文字颜色 */
+        .crop-toolbar {
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            z-index: 15;
+            display: flex;
+            gap: 8px;
         }
-        
-        .btn-primary:hover {
-            background: #1d4ed8;
+        .crop-btn {
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(4px);
+            border: 1px solid #2d8cff;
+            color: #2d8cff;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
         }
-        
-        /* === 可修改：次按钮样式 === */
-        .btn-secondary {
-            background: white;
-            color: #2563eb; /* 可修改文字颜色 */
-            border: 2px solid #2563eb; /* 可修改边框颜色 */
+        .crop-btn:hover {
+            background: #2d8cff;
+            color: white;
         }
-        
-        .btn-secondary:hover {
-            background: #f1f5fe;
+        .crop-active-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: #2d8cffcc;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            z-index: 15;
+            pointer-events: none;
+            backdrop-filter: blur(4px);
         }
-        
-        /* === 可修改：第三个按钮样式 === */
-        .btn-tertiary {
-            background: #10b981; /* 可修改背景色 */
-            color: white; /* 可修改文字颜色 */
+
+        .preview-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.92);
+            z-index: 10000;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(8px);
         }
-        
-        .btn-tertiary:hover {
-            background: #0d9f6e;
+        .preview-modal.active { display: flex; }
+        .preview-container {
+            position: relative;
+            width: 90vw;
+            height: 90vh;
+            background: #000;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 2px solid #4a9eff;
         }
-        
-        @media (max-width: 600px) {
-            .slider-container {
-                height: 250px;
-            }
-            
-            .slider-item {
-                width: 90%;
-                left: 5%;
-            }
-            
-            .slider-item:nth-child(1) {
-                transform: translateX(-40%) scale(0.7);
-            }
-            
-            .slider-item:nth-child(3) {
-                transform: translateX(40%) scale(0.7);
-            }
-            
-            .buttons {
-                flex-direction: column;
-                gap: 12px;
-            }
-            
-            .btn {
-                width: 100%;
-            }
+        .preview-video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: #000;
         }
+        .preview-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        .close-preview {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            background: #ff5555;
+            color: white;
+            border: none;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            font-size: 28px;
+            cursor: pointer;
+            z-index: 10010;
+        }
+        .progress-bar-bg {
+            width: 100%;
+            height: 6px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2d8cff, #6ab0ff);
+            width: 0%;
+        }
+        .recording-badge {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: #ff3b3b;
+            padding: 5px 14px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: bold;
+            display: none;
+            animation: pulse 1s infinite;
+            z-index: 25;
+            color: white;
+        }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+        .form-row { margin-bottom: 16px; }
+        .form-label { font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #1a5f8c; display: block; }
+        .form-control { width: 100%; padding: 10px 14px; background: rgba(255,255,255,0.9); border: 1px solid #7bb8e0; border-radius: 12px; }
+        .slider-group { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+        .slider-group label { width: 70px; font-size: 13px; }
+        input[type="range"] { flex: 1; height: 5px; background: #cce4ff; appearance: none; }
+        .range-value { width: 50px; text-align: center; color: #2d8cff; font-weight: 700; }
+        .color-row { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+        .color-box { width: 48px; height: 38px; border-radius: 10px; border: 1px solid #7bb8e0; }
+        .grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .btn-group { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
+        .btn { flex: 1; padding: 10px 16px; border-radius: 40px; font-weight: 600; font-size: 14px; cursor: pointer; background: linear-gradient(95deg, #eef5ff, #e0edfc); color: #1a6ea8; text-align: center; border: 1px solid #b8d6ff; }
+        .btn-primary { background: linear-gradient(95deg, #2d8cff, #4a9eff); color: white; border: none; }
+        .btn-danger { background: linear-gradient(95deg, #ff6b6b, #ff5252); color: white; }
+        .btn-success { background: linear-gradient(95deg, #4caf50, #45a049); color: white; }
+        .btn-info { background: linear-gradient(95deg, #26a69a, #009688); color: white; }
+        .btn:hover { transform: translateY(-2px); filter: brightness(1.02); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .divider { height: 1px; background: rgba(100,150,200,0.3); margin: 18px 0; }
+        .toast-msg { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #1e3a5f; padding: 10px 28px; border-radius: 40px; color: white; z-index: 9999; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+        .toast-msg.show { opacity: 1; }
+        .speed-group { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+        .speed-btn { flex: 1; background: #e0edfc; border-radius: 20px; padding: 6px 0; text-align: center; cursor: pointer; font-size: 13px; }
+        .speed-btn.active { background: #2d8cff; color: white; }
+        .status-bar { margin-top: 15px; padding: 10px; border-radius: 6px; background: rgba(0,0,0,0.3); font-size: 14px; color: #d1d1d1; text-align: center; }
+        .position-control { margin-bottom: 16px; padding: 8px; background: rgba(100,180,250,0.1); border-radius: 12px; }
+        .align-buttons { display: flex; gap: 12px; margin-bottom: 16px; }
+        .input-group { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding-left: 70px; }
+        .input-group input { flex: 1; padding: 6px 10px; border-radius: 8px; border: 1px solid #7bb8e0; background: white; }
+        @media (max-width: 900px) { .container { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
-    <div class="container">
-        <!-- === 可修改：宣传图区域 === -->
-        <div class="slider-container">
-            <!-- 宣传图1 -->
-            <div class="slider-item">
-                <img src="https://images.unsplash.com/photo-1551288049-bebda4e38f71?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=600&q=80" 
-                     alt="宣传图1">
-            </div>
-            
-            <!-- 宣传图2 -->
-            <div class="slider-item">
-                <img src="https://images.unsplash.com/photo-1516321318423-f06f85e504b3?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=600&q=80" 
-                     alt="宣传图2">
-            </div>
-            
-            <!-- 宣传图3 -->
-            <div class="slider-item">
-                <img src="https://images.unsplash.com/photo-1523961131990-5ea7c61b2107?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=600&q=80" 
-                     alt="宣传图3">
+<div class="container">
+    <div class="panel">
+        <div class="panel-header">
+            <h2>🎬 视频预览 & 裁剪选择框</h2>
+            <div class="config-buttons">
+                <button id="exportConfigBtn" class="btn-tiny">📤 导出配置</button>
+                <button id="importConfigBtn" class="btn-tiny">📥 导入配置</button>
+                <input type="file" id="configFileInput" accept="application/json" style="display: none;">
             </div>
         </div>
-        
-        <!-- 导航点 -->
-        <div class="slider-nav">
-            <div class="slider-dot active"></div>
-            <div class="slider-dot"></div>
-            <div class="slider-dot"></div>
-        </div>
-        
-        <!-- === 可修改：宣传文字 === -->
-        <p class="promo-text">
-            测试  测试
-        </p>
-        
-        <!-- === 可修改：三个跳转按钮区域 === -->
-        <div class="buttons">
-            <!-- === 可修改：主按钮文字和链接 === -->
-            <a href="https://www.baidu.com/" class="btn btn-primary">
-                测试1  转跳百度
-            </a>
-            
-            <!-- === 可修改：次按钮文字和链接 === -->
-            <a href="https://www.douyin.com/" class="btn btn-secondary">
-                 测试2  转跳抖音
-            </a>
-            
-            <!-- === 可修改：第三个按钮文字和链接 === -->
-            <a href="https://chatbot.weixin.qq.com/webapp/cdHJbeLkMstV2a1E19FJqDP0NRtMLk?isFloat=false&robotName=%E5%AE%A2%E6%9C%8D" class="btn btn-tertiary">
-                测试3 转跳客服
-            </a>
+        <div class="panel-content">
+            <div class="video-wrapper" id="videoWrapper">
+                <video id="videoElement" controls></video>
+                <canvas id="watermarkCanvas"></canvas>
+                <div class="crop-overlay" id="cropOverlay" style="display: none;">
+                    <div class="crop-box" id="cropBox">
+                        <div class="resize-handle nw"></div><div class="resize-handle n"></div><div class="resize-handle ne"></div>
+                        <div class="resize-handle w"></div><div class="resize-handle e"></div>
+                        <div class="resize-handle sw"></div><div class="resize-handle s"></div><div class="resize-handle se"></div>
+                    </div>
+                    <div class="crop-info" id="cropInfo">选择裁剪区域 (框内录取，框外删除)</div>
+                    <div class="crop-toolbar">
+                        <button class="crop-btn" id="applyCropBtn">✅ 确认裁剪</button>
+                        <button class="crop-btn" id="cancelCropBtn">🗑️ 取消裁剪</button>
+                        <button class="crop-btn" id="resetCropBtn">🔄 重置选择框</button>
+                    </div>
+                </div>
+                <div class="recording-badge" id="recordingBadge">🔴 录制中</div>
+                <div id="cropActiveBadge" class="crop-active-badge" style="display: none;">✂️ 裁剪生效中</div>
+            </div>
+            <div class="progress-area"><div class="progress-bar-bg"><div class="progress-fill" id="progressFill"></div></div></div>
+            <div class="divider"></div>
+            <div class="form-row"><label class="form-label">📅 起始时间</label><div class="grid-2col"><input type="datetime-local" id="startDateTime" class="form-control" step="1"><input type="number" id="timeOffset" value="0" class="form-control" placeholder="偏移(秒)"></div></div>
+            <div class="form-row"><label class="form-label">📝 时间格式</label><select id="timeFormat" class="form-control"><option value="YYYY-MM-DD HH:mm:ss">2026-03-03 03:03:03</option><option value="YYYY/MM/DD HH:mm:ss">2026/03/03 03:03:03</option><option value="YYYY年MM月DD日 HH:mm:ss">2026年03月03日 03:03:03</option></select></div>
+            <div class="form-row"><label class="form-label">🎨 时间水印样式</label><div class="grid-2col"><select id="fontFamily" class="form-control">
+                <option value="Microsoft YaHei">微软雅黑</option>
+                <option value="SimHei">黑体</option>
+                <option value="SimSun">宋体</option>
+                <option value="KaiTi">楷体</option>
+                <option value="FangSong">仿宋</option>
+                <option value="PingFang SC">苹方</option>
+                <option value="思源黑体, Source Han Sans">思源黑体</option>
+                <option value="Arial">Arial</option>
+                <option value="Times New Roman">Times New Roman</option>
+                <option value="Courier New">Courier New</option>
+                <option value="Verdana">Verdana</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Comic Sans MS">Comic Sans MS</option>
+                <option value="Impact">Impact</option>
+                <option value="Trebuchet MS">Trebuchet MS</option>
+                <option value="Palatino Linotype">Palatino Linotype</option>
+                <option value="Book Antiqua">Book Antiqua</option>
+                <option value="Lucida Sans Unicode">Lucida Sans Unicode</option>
+                <option value="Tahoma">Tahoma</option>
+                <option value="Helvetica">Helvetica</option>
+                <option value="Geneva">Geneva</option>
+                <option value="sans-serif">通用无衬线体</option>
+                <option value="serif">通用衬线体</option>
+                <option value="monospace">等宽字体</option>
+                <option value="cursive">手写体</option>
+                <option value="fantasy">装饰体</option>
+            </select><input type="color" id="fontColor" value="#ffffff" style="height:42px;"></div></div>
+            <div class="slider-group"><label>字体大小</label><input type="range" id="fontSize" min="12" max="80" value="26"><span class="range-value" id="fontSizeVal">26</span></div>
+            <div class="slider-group"><label>透明度</label><input type="range" id="fontOpacity" min="0" max="1" step="0.05" value="1"><span id="fontOpacityVal">1</span></div>
+            <div class="color-row"><label>背景颜色</label><input type="color" id="bgColor" value="#000000" class="color-box"><span>透明度</span><input type="range" id="bgOpacity" min="0" max="1" step="0.05" value="0.5" style="width:100px;"><span id="bgOpacityVal">0.5</span></div>
+            <div class="position-control"><div class="position-title">时间水印位置</div><div class="slider-group"><label>水平</label><input type="range" id="horizontalPos" min="0" max="1000" value="900"><span id="horizontalVal">90.0</span>%</div><div class="slider-group"><label>垂直</label><input type="range" id="verticalPos" min="0" max="1000" value="900"><span id="verticalVal">90.0</span>%</div><div class="input-group"><input type="number" id="horizontalNum" step="0.1" placeholder="0-100"><span>%</span></div><div class="input-group"><input type="number" id="verticalNum" step="0.1" placeholder="0-100"><span>%</span></div></div>
+            <div class="slider-group"><label>旋转</label><input type="range" id="rotateAngle" min="-30" max="30" value="0"><span id="rotateVal">0</span>°</div>
         </div>
     </div>
 
-    <script>
-        // === 可修改：自动轮播设置 ===
-        const sliderItems = document.querySelectorAll('.slider-item');
-        const dots = document.querySelectorAll('.slider-dot');
-        let currentIndex = 1; // 中间图片为当前显示
+    <div class="panel">
+        <div class="panel-header"><h2>✍️ 自定义水印 & 录制控制</h2></div>
+        <div class="panel-content">
+            <button id="enableCropBtn" class="btn btn-info" style="margin-bottom: 12px; width: 100%;">✂️ 开启裁剪选择框</button>
+            <div class="form-row"><label>📝 自定义文字</label><input type="text" id="customText" class="form-control" value="视频水印"></div>
+            <div class="form-row"><label>🎨 字体</label><select id="customFontFamily" class="form-control">
+                <option value="Microsoft YaHei">微软雅黑</option>
+                <option value="SimHei">黑体</option>
+                <option value="SimSun">宋体</option>
+                <option value="KaiTi">楷体</option>
+                <option value="FangSong">仿宋</option>
+                <option value="PingFang SC">苹方</option>
+                <option value="思源黑体, Source Han Sans">思源黑体</option>
+                <option value="Arial">Arial</option>
+                <option value="Times New Roman">Times New Roman</option>
+                <option value="Courier New">Courier New</option>
+                <option value="Verdana">Verdana</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Comic Sans MS">Comic Sans MS</option>
+                <option value="Impact">Impact</option>
+                <option value="Trebuchet MS">Trebuchet MS</option>
+                <option value="Palatino Linotype">Palatino Linotype</option>
+                <option value="Book Antiqua">Book Antiqua</option>
+                <option value="Lucida Sans Unicode">Lucida Sans Unicode</option>
+                <option value="Tahoma">Tahoma</option>
+                <option value="Helvetica">Helvetica</option>
+                <option value="Geneva">Geneva</option>
+                <option value="sans-serif">通用无衬线体</option>
+                <option value="serif">通用衬线体</option>
+                <option value="monospace">等宽字体</option>
+                <option value="cursive">手写体</option>
+                <option value="fantasy">装饰体</option>
+            </select></div>
+            <div class="grid-2col"><div class="slider-group"><label>字体大小</label><input type="range" id="customFontSize" min="12" max="80" value="28"><span id="customFontSizeVal">28</span></div><input type="color" id="customFontColor" value="#ff0000"></div>
+            <div class="slider-group"><label>透明度</label><input type="range" id="customFontOpacity" min="0" max="1" step="0.05" value="0.8"><span id="customFontOpacityVal">0.8</span></div>
+            <div class="color-row"><label>背景色</label><input type="color" id="customBgColor" value="#000000"><span>透明度</span><input type="range" id="customBgOpacity" min="0" max="1" step="0.05" value="0.4"><span id="customBgOpacityVal">0.4</span></div>
+            <div class="position-control"><div class="position-title">自定义水印位置</div><div class="slider-group"><label>水平</label><input type="range" id="customHorizontalPos" min="0" max="1000" value="100"><span id="customHorizontalVal">10.0</span>%</div><div class="slider-group"><label>垂直</label><input type="range" id="customVerticalPos" min="0" max="1000" value="100"><span id="customVerticalVal">10.0</span>%</div><div class="input-group"><input type="number" id="customHorizontalNum" step="0.1" placeholder="0-100"><span>%</span></div><div class="input-group"><input type="number" id="customVerticalNum" step="0.1" placeholder="0-100"><span>%</span></div></div>
+            <div class="slider-group"><label>旋转</label><input type="range" id="customRotateAngle" min="-30" max="30" value="0"><span id="customRotateVal">0</span>°</div>
+            <div class="align-buttons"><button id="alignHorizontalBtn" class="btn btn-info">水平对齐</button><button id="alignVerticalBtn" class="btn btn-info">垂直对齐</button><button id="alignBothBtn" class="btn btn-success">完全对齐</button></div>
+            <div class="form-row"><label>导出格式</label><select id="exportFormat"><option>mp4</option><option>webm</option></select></div>
+            <div class="speed-group"><label style="width:70px">速度</label><div class="speed-btn" data-speed="1">1x</div><div class="speed-btn" data-speed="2">2x</div><div class="speed-btn" data-speed="4">4x</div><div class="speed-btn" data-speed="8">8x</div></div>
+            <button id="uploadBtn" class="btn btn-primary" style="width:100%">📁 选择视频</button>
+            <input type="file" id="videoFile" accept="video/*" style="display:none">
+            <div class="btn-group"><button id="previewBtn" class="btn btn-success">👁️ 预览效果</button><button id="recordBtn" class="btn btn-primary" disabled>🔴 录制</button><button id="stopBtn" class="btn btn-danger" disabled>⏹️ 停止</button><button id="exportBtn" class="btn" disabled>💾 导出</button></div>
+            <div class="status-bar" id="statusBar">状态: 等待视频</div>
+            <div>录制进度: <span id="recordTime">00:00:00</span><input type="range" id="recordProgress" min="0" max="100" value="0" disabled style="width:100%"></div>
+            <div style="font-size:11px; color:#aaa; margin-top:8px;">💡 蓝色选框确认后，框外区域将被删除 | 支持导入/导出所有配置 | 包含多种中英文字体选项</div>
+        </div>
+    </div>
+</div>
+<div id="previewModal" class="preview-modal"><button class="close-preview" id="closePreviewBtn">✕</button><div class="preview-container"><video id="previewVideo" class="preview-video" muted></video><canvas id="previewCanvas" class="preview-canvas"></canvas></div></div>
+<div class="toast-msg" id="toastMsg"></div>
+
+<script>
+    // DOM 元素
+    const video = document.getElementById('videoElement');
+    const canvas = document.getElementById('watermarkCanvas');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('videoWrapper');
+    const cropOverlay = document.getElementById('cropOverlay');
+    const cropBox = document.getElementById('cropBox');
+    const cropInfo = document.getElementById('cropInfo');
+    const applyCropBtn = document.getElementById('applyCropBtn');
+    const cancelCropBtn = document.getElementById('cancelCropBtn');
+    const resetCropBtn = document.getElementById('resetCropBtn');
+    const enableCropBtn = document.getElementById('enableCropBtn');
+    const cropActiveBadge = document.getElementById('cropActiveBadge');
+    
+    let currentCrop = null;
+    let originalVideoWidth = 0, originalVideoHeight = 0;
+    
+    // 录制相关变量
+    let isRecording = false, mediaRecorder = null, recordedChunks = [], animationFrame = null;
+    let currentPlaybackRate = 1, currentVideoUrl = null;
+    const recordBtn = document.getElementById('recordBtn'), stopBtn = document.getElementById('stopBtn'), exportBtn = document.getElementById('exportBtn');
+    const recordingBadge = document.getElementById('recordingBadge'), progressFill = document.getElementById('progressFill');
+    const toastMsg = document.getElementById('toastMsg'), statusBar = document.getElementById('statusBar');
+    const fileInput = document.getElementById('videoFile'), uploadBtn = document.getElementById('uploadBtn');
+    const previewBtn = document.getElementById('previewBtn'), previewModal = document.getElementById('previewModal');
+    const previewVideo = document.getElementById('previewVideo'), previewCanvas = document.getElementById('previewCanvas');
+    const previewCtx = previewCanvas.getContext('2d'), closePreviewBtn = document.getElementById('closePreviewBtn');
+    const exportFormatSelect = document.getElementById('exportFormat');
+    const recordTimeSpan = document.getElementById('recordTime');
+    const recordProgress = document.getElementById('recordProgress');
+    
+    // 水印相关DOM
+    const startDateTimeInput = document.getElementById('startDateTime'), timeOffsetInp = document.getElementById('timeOffset');
+    const timeFormatSel = document.getElementById('timeFormat'), fontFamilySel = document.getElementById('fontFamily');
+    const fontSizeRange = document.getElementById('fontSize'), fontColorPick = document.getElementById('fontColor');
+    const fontOpacityRange = document.getElementById('fontOpacity'), bgColorPick = document.getElementById('bgColor');
+    const bgOpacityRange = document.getElementById('bgOpacity'), horizontalRange = document.getElementById('horizontalPos');
+    const verticalRange = document.getElementById('verticalPos'), rotateRange = document.getElementById('rotateAngle');
+    const customTextInp = document.getElementById('customText'), customFontFamily = document.getElementById('customFontFamily');
+    const customFontSize = document.getElementById('customFontSize'), customFontColor = document.getElementById('customFontColor');
+    const customFontOpacity = document.getElementById('customFontOpacity'), customBgColor = document.getElementById('customBgColor');
+    const customBgOpacity = document.getElementById('customBgOpacity'), customHorizontal = document.getElementById('customHorizontalPos');
+    const customVertical = document.getElementById('customVerticalPos'), customRotate = document.getElementById('customRotateAngle');
+    const horizontalNum = document.getElementById('horizontalNum'), verticalNum = document.getElementById('verticalNum');
+    const customHorizontalNum = document.getElementById('customHorizontalNum'), customVerticalNum = document.getElementById('customVerticalNum');
+    
+    function showToast(msg) { toastMsg.textContent = msg; toastMsg.classList.add('show'); setTimeout(() => toastMsg.classList.remove('show'), 2000); }
+    function getBaseDateTime() { let ds = startDateTimeInput.value; let base = new Date(ds); if(isNaN(base.getTime())) base = new Date(); let offset = parseInt(timeOffsetInp.value)||0; base.setSeconds(base.getSeconds()+offset); return base; }
+    function getWatermarkTime(t) { let base = getBaseDateTime(); return new Date(base.getTime() + (t||0)*1000); }
+    function formatTime(date, fmt) { let Y=date.getFullYear(),M=String(date.getMonth()+1).padStart(2,'0'),D=String(date.getDate()).padStart(2,'0'),H=String(date.getHours()).padStart(2,'0'),MM=String(date.getMinutes()).padStart(2,'0'),SS=String(date.getSeconds()).padStart(2,'0'); return fmt.replace('YYYY',Y).replace('MM',M).replace('DD',D).replace('HH',H).replace('mm',MM).replace('ss',SS); }
+    
+    function drawSingle(ctxTarget, text, x, y, opt) {
+        ctxTarget.save();
+        ctxTarget.translate(x,y);
+        ctxTarget.rotate((opt.angle||0)*Math.PI/180);
+        ctxTarget.font = `${opt.fontSize}px ${opt.fontFamily}`;
+        ctxTarget.textAlign='center';
+        ctxTarget.textBaseline='middle';
+        let m=ctxTarget.measureText(text);
+        let bw=m.width+16, bh=opt.fontSize+8;
+        let bgAlpha=Math.floor(opt.bgOpacity*255).toString(16).padStart(2,'0');
+        ctxTarget.fillStyle=`${opt.bgColor}${bgAlpha}`;
+        ctxTarget.fillRect(-bw/2,-bh/2,bw,bh);
+        let fa=Math.floor(opt.fontOpacity*255).toString(16).padStart(2,'0');
+        ctxTarget.fillStyle=`${opt.fontColor}${fa}`;
+        ctxTarget.fillText(text,0,0);
+        ctxTarget.restore();
+    }
+    
+    function drawWatermarks(ctxTarget, targetWidth, targetHeight, currentTime) {
+        if(!targetWidth || !targetHeight) return;
+        ctxTarget.clearRect(0, 0, targetWidth, targetHeight);
         
-        // 初始化位置
-        function updateSlider() {
-            sliderItems.forEach((item, index) => {
-                if(index === 0) {
-                    item.style.transform = 'translateX(-30%) scale(0.8)';
-                    item.style.zIndex = '1';
-                } else if(index === 1) {
-                    item.style.transform = 'translateX(0) scale(0.9)';
-                    item.style.zIndex = '2';
-                } else if(index === 2) {
-                    item.style.transform = 'translateX(30%) scale(0.8)';
-                    item.style.zIndex = '1';
-                }
-            });
-            
-            // 更新导航点
-            dots.forEach((dot, index) => {
-                dot.classList.toggle('active', index === currentIndex);
-            });
+        // 绘制视频帧（支持裁剪）
+        if(video.readyState >= 2 && video.videoWidth) {
+            if(currentCrop && currentCrop.w > 0 && currentCrop.h > 0) {
+                ctxTarget.drawImage(video, currentCrop.x, currentCrop.y, currentCrop.w, currentCrop.h, 0, 0, targetWidth, targetHeight);
+            } else {
+                let vw = video.videoWidth, vh = video.videoHeight;
+                let ratioW = targetWidth / targetHeight, ratioV = vw / vh;
+                let dw, dh, dx, dy;
+                if(ratioV > ratioW) { dw = targetWidth; dh = targetWidth / ratioV; dx = 0; dy = (targetHeight - dh) / 2; }
+                else { dh = targetHeight; dw = targetHeight * ratioV; dx = (targetWidth - dw) / 2; dy = 0; }
+                ctxTarget.drawImage(video, dx, dy, dw, dh);
+            }
         }
         
-        // 点击导航点切换图片
-        dots.forEach((dot, index) => {
-            dot.addEventListener('click', () => {
-                currentIndex = index;
-                updateSlider();
+        // 时间水印
+        const timeDate = getWatermarkTime(currentTime);
+        const timeStr = formatTime(timeDate, timeFormatSel.value);
+        const tX = targetWidth * (parseFloat(horizontalRange.value)/10 / 100);
+        const tY = targetHeight * (parseFloat(verticalRange.value)/10 / 100);
+        drawSingle(ctxTarget, timeStr, tX, tY, { fontFamily: fontFamilySel.value, fontSize: parseInt(fontSizeRange.value), fontColor: fontColorPick.value, fontOpacity: parseFloat(fontOpacityRange.value), bgColor: bgColorPick.value, bgOpacity: parseFloat(bgOpacityRange.value), angle: parseInt(rotateRange.value) });
+        
+        // 自定义水印
+        const cTxt = customTextInp.value.trim();
+        if(cTxt) {
+            const cX = targetWidth * (parseFloat(customHorizontal.value)/10 / 100);
+            const cY = targetHeight * (parseFloat(customVertical.value)/10 / 100);
+            drawSingle(ctxTarget, cTxt, cX, cY, { fontFamily: customFontFamily.value, fontSize: parseInt(customFontSize.value), fontColor: customFontColor.value, fontOpacity: parseFloat(customFontOpacity.value), bgColor: customBgColor.value, bgOpacity: parseFloat(customBgOpacity.value), angle: parseInt(customRotate.value) });
+        }
+    }
+    
+    function resizeCanvasByCrop() {
+        if(!video.videoWidth) return;
+        if(currentCrop && currentCrop.w > 0 && currentCrop.h > 0) {
+            canvas.width = currentCrop.w;
+            canvas.height = currentCrop.h;
+        } else {
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+        }
+        drawMainWatermarks();
+    }
+    
+    function drawMainWatermarks() {
+        if(!video.src || canvas.width === 0) return;
+        drawWatermarks(ctx, canvas.width, canvas.height, video.currentTime);
+    }
+    
+    // 裁剪功能
+    function updateCropFromBox() {
+        if(!originalVideoWidth || !originalVideoHeight) return;
+        const wrapperRect = wrapper.getBoundingClientRect();
+        const boxRect = cropBox.getBoundingClientRect();
+        const scaleX = originalVideoWidth / wrapperRect.width;
+        const scaleY = originalVideoHeight / wrapperRect.height;
+        let cropX = (boxRect.left - wrapperRect.left) * scaleX;
+        let cropY = (boxRect.top - wrapperRect.top) * scaleY;
+        let cropW = boxRect.width * scaleX;
+        let cropH = boxRect.height * scaleY;
+        cropX = Math.max(0, Math.min(cropX, originalVideoWidth - 1));
+        cropY = Math.max(0, Math.min(cropY, originalVideoHeight - 1));
+        cropW = Math.min(cropW, originalVideoWidth - cropX);
+        cropH = Math.min(cropH, originalVideoHeight - cropY);
+        if(cropW < 20) cropW = 20;
+        if(cropH < 20) cropH = 20;
+        cropInfo.innerText = `裁剪区域: ${Math.round(cropW)}×${Math.round(cropH)} (框外不录制)`;
+    }
+    
+    function applyCrop() {
+        if(!originalVideoWidth || !originalVideoHeight) return;
+        const wrapperRect = wrapper.getBoundingClientRect();
+        const boxRect = cropBox.getBoundingClientRect();
+        const scaleX = originalVideoWidth / wrapperRect.width;
+        const scaleY = originalVideoHeight / wrapperRect.height;
+        let cropX = (boxRect.left - wrapperRect.left) * scaleX;
+        let cropY = (boxRect.top - wrapperRect.top) * scaleY;
+        let cropW = boxRect.width * scaleX;
+        let cropH = boxRect.height * scaleY;
+        cropX = Math.max(0, Math.min(cropX, originalVideoWidth - 1));
+        cropY = Math.max(0, Math.min(cropY, originalVideoHeight - 1));
+        cropW = Math.min(cropW, originalVideoWidth - cropX);
+        cropH = Math.min(cropH, originalVideoHeight - cropY);
+        if(cropW < 10 || cropH < 10) { showToast("裁剪区域过小"); return; }
+        currentCrop = { x: cropX, y: cropY, w: cropW, h: cropH };
+        cropOverlay.style.display = 'none';
+        cropActiveBadge.style.display = 'block';
+        resizeCanvasByCrop();
+        drawMainWatermarks();
+        showToast(`裁剪已应用！录制尺寸: ${Math.round(cropW)}×${Math.round(cropH)}`);
+        statusBar.innerText = `裁剪生效中: ${Math.round(cropW)}×${Math.round(cropH)}`;
+    }
+    
+    function cancelCrop() {
+        currentCrop = null;
+        cropActiveBadge.style.display = 'none';
+        cropOverlay.style.display = 'none';
+        resizeCanvasByCrop();
+        drawMainWatermarks();
+        showToast("已取消裁剪");
+        statusBar.innerText = "裁剪已取消";
+    }
+    
+    function resetCropBoxPosition() {
+        if(!originalVideoWidth || !originalVideoHeight) return;
+        const wrapperRect = wrapper.getBoundingClientRect();
+        cropBox.style.left = '0px';
+        cropBox.style.top = '0px';
+        cropBox.style.width = wrapperRect.width + 'px';
+        cropBox.style.height = wrapperRect.height + 'px';
+        updateCropFromBox();
+    }
+    
+    function enableCropMode() {
+        if(!video.videoWidth) { showToast("请先加载视频"); return; }
+        originalVideoWidth = video.videoWidth;
+        originalVideoHeight = video.videoHeight;
+        const wrapperRect = wrapper.getBoundingClientRect();
+        if(currentCrop) {
+            const scaleX = wrapperRect.width / originalVideoWidth;
+            const scaleY = wrapperRect.height / originalVideoHeight;
+            cropBox.style.left = (currentCrop.x * scaleX) + 'px';
+            cropBox.style.top = (currentCrop.y * scaleY) + 'px';
+            cropBox.style.width = (currentCrop.w * scaleX) + 'px';
+            cropBox.style.height = (currentCrop.h * scaleY) + 'px';
+        } else {
+            cropBox.style.left = '0px';
+            cropBox.style.top = '0px';
+            cropBox.style.width = wrapperRect.width + 'px';
+            cropBox.style.height = wrapperRect.height + 'px';
+        }
+        updateCropFromBox();
+        cropOverlay.style.display = 'block';
+        showToast("拖动蓝色选框调整裁剪区域");
+    }
+    
+    // 裁剪交互
+    function initCropInteractions() {
+        let isResizing = false, handleType = null;
+        let startMouse = { x: 0, y: 0 };
+        let startRectData = { left: 0, top: 0, width: 0, height: 0 };
+        const onMouseDown = (e, handle) => {
+            e.stopPropagation();
+            isResizing = true;
+            handleType = handle;
+            startMouse.x = e.clientX;
+            startMouse.y = e.clientY;
+            const rect = cropBox.getBoundingClientRect();
+            const parentRect = wrapper.getBoundingClientRect();
+            startRectData.left = rect.left - parentRect.left;
+            startRectData.top = rect.top - parentRect.top;
+            startRectData.width = rect.width;
+            startRectData.height = rect.height;
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        };
+        const onMouseMove = (e) => {
+            if(!isResizing) return;
+            let dx = e.clientX - startMouse.x;
+            let dy = e.clientY - startMouse.y;
+            let newLeft = startRectData.left, newTop = startRectData.top, newWidth = startRectData.width, newHeight = startRectData.height;
+            const parentRect = wrapper.getBoundingClientRect();
+            if(handleType === 'move') {
+                newLeft = Math.min(Math.max(0, startRectData.left + dx), parentRect.width - newWidth);
+                newTop = Math.min(Math.max(0, startRectData.top + dy), parentRect.height - newHeight);
+            } else {
+                if(handleType.includes('w')) { let delta = Math.min(dx, startRectData.width - 20); newWidth = startRectData.width - delta; newLeft = startRectData.left + delta; }
+                if(handleType.includes('e')) { newWidth = Math.min(parentRect.width - newLeft, startRectData.width + dx); }
+                if(handleType.includes('n')) { let delta = Math.min(dy, startRectData.height - 20); newHeight = startRectData.height - delta; newTop = startRectData.top + delta; }
+                if(handleType.includes('s')) { newHeight = Math.min(parentRect.height - newTop, startRectData.height + dy); }
+                newWidth = Math.max(50, Math.min(newWidth, parentRect.width - newLeft));
+                newHeight = Math.max(50, Math.min(newHeight, parentRect.height - newTop));
+            }
+            cropBox.style.left = newLeft + 'px';
+            cropBox.style.top = newTop + 'px';
+            cropBox.style.width = newWidth + 'px';
+            cropBox.style.height = newHeight + 'px';
+            updateCropFromBox();
+        };
+        const onMouseUp = () => {
+            isResizing = false;
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+        };
+        cropBox.addEventListener('mousedown', (e) => { if(e.target === cropBox || e.target.classList.contains('crop-box')) { e.preventDefault(); onMouseDown(e, 'move'); } });
+        document.querySelectorAll('.resize-handle').forEach(handle => {
+            handle.addEventListener('mousedown', (e) => { e.stopPropagation(); onMouseDown(e, handle.classList[1]); });
+        });
+    }
+    
+    // 视频加载和录制
+    function loadVideo(file) {
+        if(currentVideoUrl) URL.revokeObjectURL(currentVideoUrl);
+        currentVideoUrl = URL.createObjectURL(file);
+        video.src = currentVideoUrl;
+        video.onloadedmetadata = () => {
+            originalVideoWidth = video.videoWidth;
+            originalVideoHeight = video.videoHeight;
+            resizeCanvasByCrop();
+            video.playbackRate = currentPlaybackRate;
+            statusBar.innerText = `已加载: ${file.name}`;
+            recordBtn.disabled = false;
+            exportBtn.disabled = true;
+            drawMainWatermarks();
+        };
+        video.ontimeupdate = () => drawMainWatermarks();
+        if(isRecording) stopRecording();
+        recordedChunks = [];
+    }
+    
+    function startRecording() {
+        if(!video.src){showToast("请先选择视频");return;}
+        if(isRecording) return;
+        recordedChunks = [];
+        isRecording = true;
+        video.currentTime = 0;
+        video.playbackRate = currentPlaybackRate;
+        recordBtn.disabled = true;
+        stopBtn.disabled = false;
+        exportBtn.disabled = true;
+        recordingBadge.style.display = 'block';
+        
+        let canvasStream = canvas.captureStream(30);
+        let audioStream = null;
+        try{ audioStream = video.captureStream ? video.captureStream() : null; } catch(e){}
+        let finalStream = canvasStream;
+        if(audioStream && audioStream.getAudioTracks().length) finalStream.addTrack(audioStream.getAudioTracks()[0]);
+        
+        let mimeType = exportFormatSelect.value === 'mp4' ? 'video/mp4; codecs=avc1,mp4a' : 'video/webm; codecs=vp9,opus';
+        if(!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
+        mediaRecorder = new MediaRecorder(finalStream, { mimeType });
+        mediaRecorder.ondataavailable = e => { if(e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+            isRecording = false;
+            recordBtn.disabled = false;
+            stopBtn.disabled = true;
+            exportBtn.disabled = false;
+            recordingBadge.style.display = 'none';
+            statusBar.innerText = '录制完成';
+            showToast('录制完成');
+            if(progressInterval) clearInterval(progressInterval);
+            if(recordTimer) clearInterval(recordTimer);
+        };
+        mediaRecorder.start();
+        
+        function drawFrame() {
+            if(!isRecording) return;
+            drawWatermarks(ctx, canvas.width, canvas.height, video.currentTime);
+            animationFrame = requestAnimationFrame(drawFrame);
+        }
+        drawFrame();
+        
+        let duration = video.duration;
+        let progressInterval = setInterval(() => {
+            if(video.currentTime >= duration - 0.05 && isRecording) stopRecording();
+            let percent = (video.currentTime / duration) * 100;
+            progressFill.style.width = `${percent}%`;
+        }, 100);
+        let recordTimer = setInterval(() => {
+            let elapsed = Math.floor(video.currentTime);
+            let hh = String(Math.floor(elapsed / 3600)).padStart(2,'0');
+            let mm = String(Math.floor((elapsed % 3600) / 60)).padStart(2,'0');
+            let ss = String(elapsed % 60).padStart(2,'0');
+            recordTimeSpan.innerText = `${hh}:${mm}:${ss}`;
+            recordProgress.value = (video.currentTime / duration) * 100;
+        }, 100);
+        window._progInt = progressInterval;
+        window._recTimer = recordTimer;
+        video.play();
+        showToast(`开始录制`);
+    }
+    
+    function stopRecording() {
+        if(mediaRecorder && isRecording) mediaRecorder.stop();
+        if(animationFrame) cancelAnimationFrame(animationFrame);
+        if(window._progInt) clearInterval(window._progInt);
+        if(window._recTimer) clearInterval(window._recTimer);
+        video.pause();
+        statusBar.innerText = '录制停止';
+        showToast("停止录制");
+    }
+    
+    function exportVideo() {
+        if(recordedChunks.length === 0){showToast("无录制数据");return;}
+        let format = exportFormatSelect.value;
+        let ext = format === 'mp4' ? 'mp4' : 'webm';
+        let mime = format === 'mp4' ? 'video/mp4' : 'video/webm';
+        let blob = new Blob(recordedChunks, { type: mime });
+        let url = URL.createObjectURL(blob);
+        let a = document.createElement('a');
+        a.href = url;
+        a.download = `watermark_${Date.now()}.${ext}`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("导出成功");
+    }
+    
+    function setPlaybackSpeed(speed) {
+        currentPlaybackRate = speed;
+        if(video.src) video.playbackRate = speed;
+        document.querySelectorAll('.speed-btn').forEach(btn => {
+            if(parseFloat(btn.dataset.speed) === speed) btn.classList.add('active');
+            else btn.classList.remove('active');
+        });
+    }
+    
+    function openFullPreview() {
+        if(!video.src){showToast("请先选择视频");return;}
+        previewVideo.src = video.src;
+        previewVideo.muted = true;
+        previewVideo.playbackRate = currentPlaybackRate;
+        previewVideo.onloadedmetadata = () => {
+            let cropW = currentCrop ? currentCrop.w : video.videoWidth;
+            let cropH = currentCrop ? currentCrop.h : video.videoHeight;
+            previewCanvas.width = cropW;
+            previewCanvas.height = cropH;
+            previewVideo.currentTime = video.currentTime;
+            previewVideo.play();
+            function frame() {
+                if(!previewModal.classList.contains('active')) return;
+                if(previewVideo.videoWidth) {
+                    drawWatermarks(previewCtx, previewCanvas.width, previewCanvas.height, previewVideo.currentTime);
+                }
+                requestAnimationFrame(frame);
+            }
+            frame();
+        };
+        previewModal.classList.add('active');
+    }
+    function closePreview() { previewVideo.pause(); previewVideo.src = ''; previewModal.classList.remove('active'); }
+    
+    function alignHorizontal() { customHorizontal.value = horizontalRange.value; let p = (horizontalRange.value/10).toFixed(1); customHorizontalNum.value = p; document.getElementById('customHorizontalVal').innerText = p; drawMainWatermarks(); showToast(`水平对齐 ${p}%`); }
+    function alignVertical() { customVertical.value = verticalRange.value; let p = (verticalRange.value/10).toFixed(1); customVerticalNum.value = p; document.getElementById('customVerticalVal').innerText = p; drawMainWatermarks(); showToast(`垂直对齐 ${p}%`); }
+    function alignBoth() { alignHorizontal(); alignVertical(); showToast("完全对齐"); }
+    
+    // 位置控制联动
+    function setupPositionControl(range, numInput, valSpan) {
+        range.addEventListener('input', () => {
+            let percent = (range.value / 10).toFixed(1);
+            if(numInput) numInput.value = percent;
+            if(valSpan) valSpan.innerText = percent;
+            drawMainWatermarks();
+        });
+        if(numInput) {
+            numInput.addEventListener('input', () => {
+                let val = parseFloat(numInput.value);
+                if(isNaN(val)) val = 0;
+                val = Math.min(100, Math.max(0, val));
+                numInput.value = val.toFixed(1);
+                range.value = Math.round(val * 10);
+                if(valSpan) valSpan.innerText = val.toFixed(1);
+                drawMainWatermarks();
             });
-        });
-        
-        // 自动轮播
-        let autoSlide = setInterval(() => {
-            currentIndex = (currentIndex + 1) % 3;
-            updateSlider();
-        }, 3000); // 可修改轮播间隔时间(毫秒)
-        
-        // 鼠标悬停时暂停轮播
-        document.querySelector('.slider-container').addEventListener('mouseenter', () => {
-            clearInterval(autoSlide);
-        });
-        
-        // 鼠标离开时恢复轮播
-        document.querySelector('.slider-container').addEventListener('mouseleave', () => {
-            autoSlide = setInterval(() => {
-                currentIndex = (currentIndex + 1) % 3;
-                updateSlider();
-            }, 3000);
-        });
-    </script>
+        }
+    }
+    
+    // 配置导入导出
+    function getCurrentConfig() {
+        return {
+            startDateTime: startDateTimeInput.value,
+            timeOffset: timeOffsetInp.value,
+            timeFormat: timeFormatSel.value,
+            fontFamily: fontFamilySel.value,
+            fontSize: fontSizeRange.value,
+            fontColor: fontColorPick.value,
+            fontOpacity: fontOpacityRange.value,
+            bgColor: bgColorPick.value,
+            bgOpacity: bgOpacityRange.value,
+            horizontalPos: horizontalRange.value,
+            verticalPos: verticalRange.value,
+            rotateAngle: rotateRange.value,
+            customText: customTextInp.value,
+            customFontFamily: customFontFamily.value,
+            customFontSize: customFontSize.value,
+            customFontColor: customFontColor.value,
+            customFontOpacity: customFontOpacity.value,
+            customBgColor: customBgColor.value,
+            customBgOpacity: customBgOpacity.value,
+            customHorizontalPos: customHorizontal.value,
+            customVerticalPos: customVertical.value,
+            customRotateAngle: customRotate.value,
+            exportFormat: exportFormatSelect.value,
+            playbackSpeed: currentPlaybackRate,
+            cropRect: currentCrop
+        };
+    }
+    
+    function applyConfig(config) {
+        if(!config) return;
+        if(config.startDateTime) startDateTimeInput.value = config.startDateTime;
+        if(config.timeOffset) timeOffsetInp.value = config.timeOffset;
+        if(config.timeFormat) timeFormatSel.value = config.timeFormat;
+        if(config.fontFamily) fontFamilySel.value = config.fontFamily;
+        if(config.fontSize) { fontSizeRange.value = config.fontSize; document.getElementById('fontSizeVal').innerText = config.fontSize; }
+        if(config.fontColor) fontColorPick.value = config.fontColor;
+        if(config.fontOpacity) { fontOpacityRange.value = config.fontOpacity; document.getElementById('fontOpacityVal').innerText = config.fontOpacity; }
+        if(config.bgColor) bgColorPick.value = config.bgColor;
+        if(config.bgOpacity) { bgOpacityRange.value = config.bgOpacity; document.getElementById('bgOpacityVal').innerText = config.bgOpacity; }
+        if(config.horizontalPos) { horizontalRange.value = config.horizontalPos; let p = (config.horizontalPos/10).toFixed(1); document.getElementById('horizontalVal').innerText = p; if(horizontalNum) horizontalNum.value = p; }
+        if(config.verticalPos) { verticalRange.value = config.verticalPos; let p = (config.verticalPos/10).toFixed(1); document.getElementById('verticalVal').innerText = p; if(verticalNum) verticalNum.value = p; }
+        if(config.rotateAngle) { rotateRange.value = config.rotateAngle; document.getElementById('rotateVal').innerText = config.rotateAngle; }
+        if(config.customText) customTextInp.value = config.customText;
+        if(config.customFontFamily) customFontFamily.value = config.customFontFamily;
+        if(config.customFontSize) { customFontSize.value = config.customFontSize; document.getElementById('customFontSizeVal').innerText = config.customFontSize; }
+        if(config.customFontColor) customFontColor.value = config.customFontColor;
+        if(config.customFontOpacity) { customFontOpacity.value = config.customFontOpacity; document.getElementById('customFontOpacityVal').innerText = config.customFontOpacity; }
+        if(config.customBgColor) customBgColor.value = config.customBgColor;
+        if(config.customBgOpacity) { customBgOpacity.value = config.customBgOpacity; document.getElementById('customBgOpacityVal').innerText = config.customBgOpacity; }
+        if(config.customHorizontalPos) { customHorizontal.value = config.customHorizontalPos; let p = (config.customHorizontalPos/10).toFixed(1); document.getElementById('customHorizontalVal').innerText = p; if(customHorizontalNum) customHorizontalNum.value = p; }
+        if(config.customVerticalPos) { customVertical.value = config.customVerticalPos; let p = (config.customVerticalPos/10).toFixed(1); document.getElementById('customVerticalVal').innerText = p; if(customVerticalNum) customVerticalNum.value = p; }
+        if(config.customRotateAngle) { customRotate.value = config.customRotateAngle; document.getElementById('customRotateVal').innerText = config.customRotateAngle; }
+        if(config.exportFormat) exportFormatSelect.value = config.exportFormat;
+        if(config.playbackSpeed) setPlaybackSpeed(parseFloat(config.playbackSpeed));
+        if(config.cropRect && config.cropRect.x !== undefined) {
+            currentCrop = config.cropRect;
+            cropActiveBadge.style.display = 'block';
+            if(video.videoWidth) resizeCanvasByCrop();
+        } else {
+            currentCrop = null;
+            cropActiveBadge.style.display = 'none';
+            if(video.videoWidth) resizeCanvasByCrop();
+        }
+        drawMainWatermarks();
+        showToast("配置已加载");
+    }
+    
+    // 绑定事件
+    document.getElementById('exportConfigBtn').addEventListener('click', () => {
+        const config = getCurrentConfig();
+        const dataStr = JSON.stringify(config, null, 2);
+        const blob = new Blob([dataStr], {type: "application/json"});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `watermark_config_${new Date().toISOString().slice(0,19).replace(/:/g, '-')}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast("配置已导出");
+    });
+    
+    const configFileInput = document.getElementById('configFileInput');
+    document.getElementById('importConfigBtn').addEventListener('click', () => configFileInput.click());
+    configFileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+            try {
+                const config = JSON.parse(ev.target.result);
+                applyConfig(config);
+            } catch(err) { showToast("配置文件解析失败"); }
+            configFileInput.value = '';
+        };
+        reader.readAsText(file);
+    });
+    
+    uploadBtn.onclick = () => fileInput.click();
+    fileInput.onchange = e => { if(e.target.files[0]) loadVideo(e.target.files[0]); };
+    recordBtn.onclick = startRecording;
+    stopBtn.onclick = stopRecording;
+    exportBtn.onclick = exportVideo;
+    previewBtn.onclick = openFullPreview;
+    closePreviewBtn.onclick = closePreview;
+    enableCropBtn.onclick = enableCropMode;
+    applyCropBtn.onclick = applyCrop;
+    cancelCropBtn.onclick = cancelCrop;
+    resetCropBtn.onclick = resetCropBoxPosition;
+    document.querySelectorAll('.speed-btn').forEach(btn => btn.addEventListener('click',()=>setPlaybackSpeed(parseFloat(btn.dataset.speed))));
+    document.getElementById('alignHorizontalBtn').onclick = alignHorizontal;
+    document.getElementById('alignVerticalBtn').onclick = alignVertical;
+    document.getElementById('alignBothBtn').onclick = alignBoth;
+    
+    // 范围绑定
+    const bindRange = (id,span) => { document.getElementById(id).addEventListener('input',()=>{ document.getElementById(span).innerText = document.getElementById(id).value; drawMainWatermarks(); }); };
+    bindRange('fontSize','fontSizeVal'); bindRange('fontOpacity','fontOpacityVal'); bindRange('bgOpacity','bgOpacityVal'); bindRange('rotateAngle','rotateVal');
+    bindRange('customFontSize','customFontSizeVal'); bindRange('customFontOpacity','customFontOpacityVal'); bindRange('customBgOpacity','customBgOpacityVal'); bindRange('customRotateAngle','customRotateVal');
+    
+    setupPositionControl(horizontalRange, horizontalNum, document.getElementById('horizontalVal'));
+    setupPositionControl(verticalRange, verticalNum, document.getElementById('verticalVal'));
+    setupPositionControl(customHorizontal, customHorizontalNum, document.getElementById('customHorizontalVal'));
+    setupPositionControl(customVertical, customVerticalNum, document.getElementById('customVerticalVal'));
+    
+    const allInputs = [startDateTimeInput, timeOffsetInp, timeFormatSel, fontFamilySel, fontSizeRange, fontColorPick, fontOpacityRange, bgColorPick, bgOpacityRange, rotateRange, customTextInp, customFontFamily, customFontSize, customFontColor, customFontOpacity, customBgColor, customBgOpacity, customRotate];
+    allInputs.forEach(i => i.addEventListener('input',()=>drawMainWatermarks()));
+    
+    // 初始化
+    let now = new Date(); now.setSeconds(0);
+    startDateTimeInput.value = now.toISOString().slice(0,16);
+    timeOffsetInp.value = 0;
+    setPlaybackSpeed(1);
+    horizontalRange.value = 900; verticalRange.value = 900;
+    customHorizontal.value = 100; customVertical.value = 100;
+    if(horizontalNum) horizontalNum.value = '90.0';
+    if(verticalNum) verticalNum.value = '90.0';
+    if(customHorizontalNum) customHorizontalNum.value = '10.0';
+    if(customVerticalNum) customVerticalNum.value = '10.0';
+    currentCrop = null;
+    
+    initCropInteractions();
+    showToast("工具已启动 | 支持裁剪选择框 | 支持导入/导出配置 | 包含丰富字体选项");
+</script>
 </body>
 </html>
